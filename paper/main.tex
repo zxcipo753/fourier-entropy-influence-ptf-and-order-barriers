@@ -1,0 +1,215 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,hmargin=1.0in,top=0.92in,bottom=0.92in]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Order-Functional Divergence, Approximant-Chain Obstructions, and Degree-Two PTF Reductions for the Fourier Entropy-Influence Conjecture},
+  pdfauthor={Peiwei Wu and Qian Peng}
+}
+\raggedbottom
+\setlength{\emergencystretch}{1.4em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{Order-Functional Divergence, Approximant-Chain Obstructions,\\and Degree-Two PTF Reductions for the\\Fourier Entropy--Influence Conjecture}
+\author{Peiwei Wu \qquad Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{\texttt{qianpeng@student.unimelb.edu.au}}.}}
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a suite of exact structural reductions, partial bounds, and method obstructions for the Fourier Entropy--Influence (FEI) and Fourier Min-Entropy--Influence (FMEI) conjectures. First, for any Boolean function \(f:\{-1,1\}^n\to\{-1,1\}\) and any coordinate order \(1,\dots,n\), we prove the unconditional inequality \(H(f)\le (4 + 2\log_2 e)I(f) + 2(\log_2 e)Z(f)\), where \(Z(f) = \sum_i I_i h_{i-1} - \sum_k W_k\sum_{r=1}^k h_{r-1}\) is an integrated signed-pivotal correlation functional satisfying \(\E_A Z \le 16\sqrt{n} \le O(\E_A I)\) on the dense Gaussian quadratic ensemble. Second, we refute the deterministic bound \(Z(f)\le C\,I(f)\) in every coordinate order using an explicit family of balanced, low-influence, regular, bipartite degree-\(2\) polynomial threshold functions (PTFs) \(F = \sgn\bigl((bm+1)(L-1)R + \sum_{t=1}^b u_t S_t\bigr)\), while proving \(H(F)\le 32 I(F)\) directly by adaptive block querying. Third, we prove a general cheap-query splitting inequality \(H(f) - \tfrac{1}{2}(H(f_+)+H(f_-)) \le I_i(16 + \log_2(\Var(f)/I_i))\), a dimension-free logarithmic min-entropy bound \(H_\infty(\widehat{f}^2) = O(\log(1+I(f)))\) for all degree-\(2\) PTFs, and a rare-activation equivalence showing that any uniform \(O(I\log(2+I))\) Shannon bound for degree-\(2\) PTFs implies full degree-\(2\) PTF FEI. Fourth, we prove exact obstructions against polynomial-in-\(j\) spectral-\(L_1\) approximant chains (on Majority, complete-graph threshold-\(0\) quadratic PTFs, and linear-size monotone DNFs) and against small mixtures of level-product reference laws on Tribes, together with a self-contained proof of monotone FMEI \(H_\infty(\widehat{f}^2)\le 42 I(f)\). The general FEI, FMEI, monotone FEI, and degree-\(2\) PTF FEI conjectures remain open.
+\end{abstract}
+
+\section{Introduction}
+Let \(f:\{-1,1\}^n\to\{-1,1\}\) be a Boolean function with Walsh--Fourier expansion \(f(x) = \sum_{S\subseteq[n]} \widehat{f}(S)\chi_S(x)\). Define its Fourier entropy, Fourier min-entropy, coordinate influences, total influence, and level-\(k\) weight by
+\begin{align*}
+H(f) &= \sum_S \widehat{f}(S)^2\log_2\frac{1}{\widehat{f}(S)^2}, &
+H_\infty(f) &= \min_S \log_2\frac{1}{\widehat{f}(S)^2}, \\
+I_i(f) &= \sum_{S\ni i}\widehat{f}(S)^2, &
+I(f) &= \sum_{i=1}^n I_i(f), \qquad W_k(f) = \sum_{|S|=k}\widehat{f}(S)^2.
+\end{align*}
+Friedgut and Kalai~\cite{fk96} conjectured that \(H(f) \le C\,I(f)\) for an absolute constant \(C\) (FEI), while the weaker Fourier Min-Entropy--Influence conjecture (FMEI) asks whether \(H_\infty(f) \le C\,I(f)\); the best general bound remains \(H_\infty(f) = O(I(f)\log(2+I(f)))\) due to Kelman et al.~\cite{kklms20}.
+
+Recent works established FEI for regular functions and bounded combinations thereof via level-product reference measures~\cite{shm26} and bounded \(H(f)\) via \(L_2\)-approximant chains with controlled spectral \(L_1\) norm \(\|P\|_A = \sum_S |\widehat{P}(S)|\)~\cite{ps26}. In this note we test three natural avenues toward full degree-\(2\) PTF FEI, monotone FEI, and general FMEI: (i) an integrated signed-pivotal single-order functional \(Z(f)\) (Section~\ref{sec:z}), (ii) adaptive cheap-query splitting and rare-activation reductions for degree-\(2\) PTFs (Section~\ref{sec:ptf}), and (iii) spectral-\(L_1\) approximant chains and level-product mixtures (Section~\ref{sec:obs}). We obtain exact positive reductions alongside sharp counterexamples explaining where each approach stops. All finite algebraic identities and rational log enclosures are checked by three pure-Python standard-library verification scripts.
+
+\section{The integrated pivotal functional \texorpdfstring{\(Z\)}{Z} and degree-2 PTF divergence}\label{sec:z}
+
+Write \(h_j = \sum_{s=1}^j 1/s\) (\(h_0 = 0\)) and \(g_i = \partial_i f = (f_{i=+1} - f_{i=-1})/2\), so \(\widehat{g_i}(T) = \widehat{f}(T\cup\{i\})\) for \(i\notin T\) and \(\E[g_i^2] = I_i\). Given a coordinate ordering \(1,\dots,n\), let \(Y\) be coupled to uniform \(X\in\{-1,1\}^n\) by keeping each coordinate \(<i\) with probability \(u\in[0,1]\) (resampling independently otherwise) and fixing coordinates \(\ge i\). Put \(C_i(u) = \E[g_i(X)g_i(Y)]\) and define
+\[
+Z(f) = \sum_{i=1}^n \int_0^1 \frac{C_i(u) - u^{i-1}I_i}{1 - u}\,du.
+\]
+
+\begin{theorem}[Integrated pivotal entropy bound and Gaussian ensemble test]\label{thm:z}
+For every Boolean function \(f:\{-1,1\}^n\to\{-1,1\}\) and every coordinate order \(1,\dots,n\):
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \(Z(f) = \sum_{i=1}^n I_i h_{i-1} - \sum_{k=1}^n W_k \sum_{r=1}^k h_{r-1} = \sum_S \widehat{f}(S)^2 \sum_{i\in S} (h_{r(i)-1} - h_{r_S(i)-1}) \ge 0\), minimized over orders by sorting \(I_i\) nonincreasingly.
+\item \(H(f) \le (4 + 2\log_2 e)I(f) + 2(\log_2 e)Z(f)\).
+\item On the dense Gaussian quadratic ensemble \(q_A(x) = \sum_{1\le i<j\le n} A_{ij} x_i x_j\) (\(A_{ij}\stackrel{\mathrm{i.i.d.}}{\sim}\mathcal{N}(0,1)\)), \(f_A = \sgn(q_A)\) satisfies \(\E_A Z(f_A) \le 16\sqrt{n}\) (even for \(A\)-dependent orders) and \(\E_A I(f_A) = \frac{n}{\pi}\arccos(1 - 4/n) \ge \frac{2\sqrt{2}}{\pi}\sqrt{n}\).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding \(C_i(u) = \sum_{T\not\ni i}\widehat{g_i}(T)^2 u^{|T\cap[i-1]|}\) and integrating \((u^d - u^{i-1})/(1-u) = h_{i-1} - h_d\) gives~(1), since for \(S = \{i_1 < \dots < i_k\}\) the \(r\)-th element \(i_r\) has \(|S\cap[i_r-1]| = r - 1\).
+
+For~(2), put \(v = 1 - \widehat{f}(\varnothing)^2 = \sum_{k\ge 1} W_k \le I\). On each level \(k\ge 1\), define the level-product law \(Q_k(S) = e_k((i^{-2}))^{-1}\prod_{i\in S} i^{-2}\). Bounding \(1 + k^2/i^2 \le 2k^2/i^2\) for \(i\le k\) and \(1 + k^2/i^2 \le \exp(k^2/i^2)\) for \(i > k\) (with \(\sum_{i>k} i^{-2}\le 1/k\)) yields \(k^{2k} e_k((i^{-2})) \le \frac{2^k k^{2k}}{(k!)^2} e^k\), hence \(\log_2 e_k((i^{-2})) \le k\log_2(2e) - 2\log_2(k!)\). Using the subprobability \(2^{-k}Q_k(S)\) on \(S\ne\varnothing\) and Jensen's inequality gives
+\[
+H(f) \le h_2(v) + \bigl(1 + \log_2(2e)\bigr)I + 2\E\sum_{r=1}^{|S|}\log_2(i_r / r)
+\le h_2(v) + \bigl(1 + \log_2(2e)\bigr)I + 2(\log_2 e)Z(f),
+\]
+using \(\log_2(i_r/r) \le (\log_2 e)(h_{i_r-1} - h_{r-1})\). By the edge-isoperimetric inequality on the cube (proved by induction via \(h_2(z)\ge 2z\) on \([0,1/2]\)), the minority set of measure \(p\) satisfies \(2p\log_2(1/p)\le I\). Since \(p\le v = 4p(1-p)\le 4p\), \(v\log_2(1/v)\le 4p\log_2(1/p)\le 2I\) and \((1-v)\log_2(1/(1-v))\le (\log_2 e)v \le (\log_2 e)I\), proving~(2).
+
+For~(3), for fixed \(x,y\in\{-1,1\}^n\), \(q_A(x)\) and \(q_A(y)\) are jointly centered Gaussian with correlation \(r = \binom{n}{2}^{-1}\sum_{i<j} x_i y_i x_j y_j\), so \(\Pr_A(f_A(x)\ne f_A(y)) = \arccos(r)/\pi \le \sqrt{(1-r)/2}\). Under \(\rho\)-correlated resampling of all coordinates, \(\E r = \rho^2\), so Jensen gives \(\frac{1}{2}\sum_k (1-\rho^k)\E_A W_k \le \sqrt{(1-\rho^2)/2}\). Taking \(\rho = 1 - 1/d\) yields \(\E_A W_{\ge d} \le 4/\sqrt{d}\). Bounding \(h_{i_r-1}\le h_{n-1}\) in~(1) and summing over \(s\) gives \(\E_A Z \le \sum_{s=1}^{n-1} \frac{1}{s}\sum_{r=1}^s \E_A W_{\ge r} \le 16\sqrt{n}\). A single coordinate flip has \(r = 1 - 4/n\), giving the influence identity.
+\end{proof}
+
+Despite Theorem~\ref{thm:z}(3), the deterministic single-order bound \(Z(f) \le C\,I(f)\) fails dramatically for degree-\(2\) PTFs.
+
+\begin{theorem}[Global divergence of \(Z/I\) on balanced regular bipartite degree-\(2\) PTFs]\label{thm:div}
+Let \(b\ge 2\), let \(a_1,\dots,a_b\in\{-1,1\}\) be selector bits with \(u_t = (1+a_t)/2\) and \(L = \sum_{t=1}^b u_t\), let \(S_t = \sum_{j=1}^m z_{tj}\) (\(1\le t\le b\)) be sums over \(b\) disjoint payload blocks of odd size \(m\), and let \(R = \sum_{j=1}^s w_j\) be a default block of odd size \(s\) (or \(s=0, R=1\)). Define the bipartite degree-\(2\) PTF
+\[
+Q = (bm + 1)(L - 1)R + \sum_{t=1}^b u_t S_t, \qquad F = \sgn(Q).
+\]
+Put \(p = 2^{-b}\), \(\pi_v = 2^{-(v-1)}\binom{v-1}{(v-1)/2}\), \(J_v = v\pi_v\) (\(J_0 = 0\)). Then:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \(I(F) = b^2 p + bp J_m + (1 - bp)J_s\), and in every coordinate order,
+\[
+\frac{Z(F)}{I(F)} \ge \frac{bp J_m}{I(F)}\left(h_b - 2 - \frac{b-1}{m}\right).
+\]
+\item Choosing \(b\) odd, \(s = b\), and \(m = 2^{4b}+1\) yields \(Z(F)/I(F)\to\infty\) simultaneously with \(F\) balanced (\(\E F = 0\)), \(\max_i I_i(F)\to 0\), polynomial regularity \(\max_i \sum_{T\ni i}\widehat{Q}(T)^2 \le \frac{2}{b}\Var(Q)\), and bipartite quadratic interaction graph. Taking \(s=0\) and \(m = 2\lceil 4^b/(2b^2)\rceil + 1\) yields \(Z(F)/I(F)\to\infty\) with \(I(F)\in[1/\sqrt{3}, 2]\).
+\item Nevertheless, querying all \(b\) selectors yields \(H(F) - H_{\mathrm{leaf}} \le 16 b^2 p\) and \(H(F) \le 32 I(F)\) across the entire family.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let \(A_0 = \ind_{L=0}\), \(A_t = \ind_{\{u_t=1,\ L=1\}}\), and \(d = 1 - 2A_0 - \sum_t A_t\). Because \(|S_t|\le m\), whenever \(L\ne 1\) the first term dominates strictly, while for \(L=1\) only the selected payload contributes; hence \(F = d(a)M_s(w) + \sum_{t=1}^b A_t(a) M_m(z_t)\), where \(M_v\) is \(v\)-bit Majority (\(M_0=1\)). Conditioning on selectors yields \(I_{a_t} = bp\), \(I_{z_{tj}} = p\pi_m\), and \(I_{w_j} = (1-bp)\pi_s\), giving the formula for \(I(F)\).
+
+In Theorem~\ref{thm:z}(1), keep only payload coordinates \(z_{tj}\). Every nonzero Fourier set \(S\) containing \(z_{tj}\) uses only selectors and block \(t\), so \(r_S(z_{tj}) - 1 \le b + m - 1\). Meanwhile the \(bm\) distinct positions of payload coordinates have harmonic sum at least \(\sum_{j=1}^{bm} h_{j-1} = bm(h_{bm}-1)\). Hence
+\[
+Z(F) \ge bp J_m\bigl(h_{bm} - 1 - h_{b+m-1}\bigr) \ge bp J_m\left(h_b - 2 - \frac{b-1}{m}\right),
+\]
+using \(h_{bm} - h_m \ge \sum_{j=2}^b 1/j = h_b - 1\) and \(h_{b+m-1}-h_m\le (b-1)/m\). Since \(\sqrt{m/3}\le J_m\le \sqrt{m}\) (by Cauchy--Schwarz and fourth-moment H\"older on \(\sum z_j\)), the parameter choices in~(2) give \(bp J_m / I(F)\to 1\), forcing \(Z(F)/I(F)\to\infty\). For \(b\) odd, \(s=b\), negating all default and payload variables negates \(F\) (so \(\E F = 0\)), and every variable belongs to a symmetry orbit of size at least \(b\), bounding its polynomial influence by \(\frac{2}{b}\Var(Q)\).
+
+For~(3), the terms of \(F = d(a)M_s(w) + \sum_t A_t(a) M_m(z_t)\) have pairwise disjoint Fourier supports. Writing \(\psi(x) = x\log_2(1/x)\) and \(d_e = \ind_{e=0} - p(-1)^e(b+2-2e)\), scaling by \(d_{|T|}^2\) and \(p^2\) yields
+\[
+H(F) - H_{\mathrm{leaf}} = 2b^2 p + \sum_{e=0}^b \binom{b}{e}\psi(d_e^2) \le 16 b^2 p,
+\]
+since \(1 - d_0^2 \le 4bp\) and every nonzero \(d_e\) (\(e>0\)) has \(|d_e|\ge p\). For Majority \(M_v\) (\(v = 2l+1\)), the exact level weights \(U_{v, 2j+1} = \binom{v}{2j+1}\pi_v^2\binom{l}{j}^2/\binom{2l}{2j}^2\) give \(k U_{v,k}/J_v \le [(j+1)(l-j+1)]^{-1/2}\), whence \(\sum_k (k U_{v,k}/J_v)\ln(v/k) \le 10\) and \(H(M_v)\le \log_2(v+1) + \sum_k U_{v,k}\log_2\binom{v}{k} \le 32 J_v\). Combining with \(H(F) - H_{\mathrm{leaf}}\le 16 b^2 p\) gives \(H(F)\le 32 I(F)\).
+\end{proof}
+
+\section{Cheap-query splitting and degree-2 PTF reductions}\label{sec:ptf}
+
+\begin{theorem}[General cheap-query splitting criterion]\label{thm:cheap}
+For every nonconstant Boolean function \(f:\{-1,1\}^n\to\{-1,1\}\) with variance \(V = \Var(f)\) and coordinate \(i\) having \(t = I_i(f) > 0\),
+\[
+H(f) - \frac{1}{2}\bigl(H(f_{i=+1}) + H(f_{i=-1})\bigr) \le t\bigl(16 + \log_2(V/t)\bigr).
+\]
+Consequently, any adaptive decision tree querying only coordinates with \(I_i\ge c\Var\) at each node pays at most \((16 + \log_2(1/c))\) times expected queried influence above expected leaf entropy.
+\end{theorem}
+
+\begin{proof}
+For each \(T\subseteq[n]\setminus\{i\}\), set \(a_T = \widehat{f}(T)\), \(b_T = \widehat{f}(T\cup\{i\})\), and \(v_T = a_T^2 + b_T^2\). The restricted functions \(f_\pm\) have squared Fourier coefficients \((a_T\pm b_T)^2\), whose average is \(v_T\). In nats, the entropy drop decomposes into the splitting cost \(\sum_T (v_T\ln(1/v_T) - a_T^2\ln(1/a_T^2) - b_T^2\ln(1/b_T^2))\) plus the mixture convexity gap \(\frac{1}{2}\sum_T v_T\bigl((1+x_T)\ln(1+x_T) + (1-x_T)\ln(1-x_T)\bigr)\) where \(x_T = 2a_T b_T / v_T\). Since \(\ln(1+y)\le y\), we have \(\frac{1}{2}\bigl((1+x)\ln(1+x)+(1-x)\ln(1-x)\bigr)\le x^2\) for \(x\in[-1,1]\), so the mixture gap is at most \(\sum_T v_T x_T^2 = \sum_T 4a_T^2 b_T^2 / v_T \le 4\sum_T b_T^2 = 4t\).
+
+For the splitting cost, using \(-y\ln y\le 1-y\) gives at most \(b_T^2(1 + \ln(v_T/b_T^2))\) per \(T\). At \(T=\varnothing\), \(|b_\varnothing| = |\E\partial_i f|\le t\), contributing at most \(t^2(1 + \ln(1/t^2))\le 3t\). Over \(T\ne\varnothing\), \(\sum_{T\ne\varnothing} v_T \le V\) and \(\beta = \sum_{T\ne\varnothing} b_T^2 \le t\le V\); by concavity of \(\ln\), the remaining splitting cost is at most \(\beta(1 + \ln(V/\beta)) \le t(1 + \ln(V/t))\). Adding \(4t + 3t + t(1 + \ln(V/t)) = t(8 + \ln(V/t))\) and dividing by \(\ln 2\) gives \(t(8/\ln 2 + \log_2(V/t)) \le t(16 + \log_2(V/t))\).
+\end{proof}
+
+\begin{theorem}[Logarithmic min-entropy and rare-activation equivalence for degree-\(2\) PTFs]\label{thm:ptf}
+Let \(f:\{-1,1\}^n\to\{-1,1\}\) be a degree-\(2\) PTF with \(I = I(f)\).
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item There exists \(S\subseteq[n]\) with \(|S|\le 2\) satisfying
+\[
+\widehat{f}(S)^2 \ge \frac{1}{162\bigl(1 + 486^2 I(1+I)^2\bigr)^2},
+\]
+whence \(H_\infty(f) = O(\log(1+I))\) (with \(H_\infty(f)\le 2I/\ln 2\) for \(I\le 1/2\)).
+\item If \(H(g)\le B\) uniformly for all degree-\(2\) PTFs \(g\) with \(I(g)\in[1/2, 2]\), then \(H(f)\le 1 + 2B I(f)\) for all degree-\(2\) PTFs \(f\) with \(I(f)\ge 1\). Consequently, any global \(O(I\log(2+I))\) or \(O(I + I^2)\) Shannon entropy bound on degree-\(2\) PTFs implies full degree-\(2\) PTF FEI.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), Bonami's hypercontractivity gives \(\|q\|_4\le 3\|q\|_2\) for any degree-\(2\) multilinear polynomial \(q\), so H\"older yields \(\|q\|_1\ge \|q\|_2^3/\|q\|_4^2\ge \|q\|_2/9\). For \(f = \sgn(q)\) (\(q\not\equiv 0\)), \(\langle f, q\rangle = \|q\|_1\) and Cauchy--Schwarz give \(\sum_{|S|\le 2}\widehat{f}(S)^2 \ge 1/81\). For each coordinate \(i\), let \(D_i = \sum_{|S|\le 2,\, i\in S}\widehat{f}(S)^2\) be the squared norm of the degree-\(\le 1\) projection \(B_i\) of \(\partial_i f\). By H\"older and Bonami on the linear polynomial \(B_i\), \(D_i = \langle \partial_i f, B_i\rangle \le \|\partial_i f\|_{4/3}\|B_i\|_4 \le I_i^{3/4}\sqrt{3D_i}\), so \(D_i \le 3 I_i^{3/2}\). Setting \(\tau = [486(1+I)]^{-2}\), sets of size \(\le 2\) touching any coordinate with \(I_i\le\tau\) carry mass at most \(\sum_{I_i\le\tau} 3 I_i^{3/2}\le 3\sqrt{\tau}I\le 1/162\). The remaining at most \(I/\tau\) coordinates support at most \((1 + I/\tau)^2\) subsets of size \(\le 2\) carrying mass at least \(1/162\), proving~(1).
+
+For~(2), given \(I(f)\ge 1\), set \(r = \lceil \log_2 I(f)\rceil\), \(p' = 2^{-r}\), and define \(g(x,y) = -1 + \ind_{\{y = (+1)^r\}}(1 + f(x))\). If \(f = \sgn(q)\) with \(M\ge\max|q|\), then \(g = \sgn\bigl(q(x) + (M+1)(\sum_{j=1}^r y_j - r)\bigr)\) remains a degree-\(2\) PTF. Direct edge counting gives \(I(g) = p'I(f) + 2rp'\Pr(f=1)\in[1/2, 2]\). For every nonempty \(S\subseteq[n]\) and every \(U\subseteq[r]\), \(\widehat{g}(S\cup U) = p'\widehat{f}(S)\), so the entropy of \(g\) on nonempty \(S\) is at least \(p'(H(f) - \psi(\widehat{f}(\varnothing)^2))\ge p'(H(f)-1)\), whence \(H(f)\le 1 + B/p' \le 1 + 2B I(f)\).
+\end{proof}
+
+\begin{remark}
+By standard affine-fiber covering (verified in \texttt{verify\_covers.py}), any degree-\(2\) PTF whose quadratic interaction graph \(G\) has fractional chromatic number \(\chi_f(G)\) satisfies \(H(f)\le (C_{\mathrm{reg}} + \frac{2}{\ln 2}(\chi_f(G) - 1))I(f)\), where \(C_{\mathrm{reg}} < 8.937\) is the regular-function constant of~\cite{shm26}.
+\end{remark}
+
+\section{Approximant-chain and product-mixture obstructions; monotone FMEI}\label{sec:obs}
+
+\begin{theorem}[Middle-level \(L_1\) approximant-chain obstruction]\label{thm:approx}
+Let \(f:\{-1,1\}^n\to\{-1,1\}\) be either (a) Majority on \(n = 4m+1\) bits (\(k = 2m+1\)), or (b) the complete-graph threshold-\(0\) quadratic PTF \(f(x) = +1 \iff \sum_{i<j} x_i x_j \ge 0\) on \(n = 16t^2\) bits (\(k = n/2\)). Then level \(k\) contains \(N = \binom{n}{k}\ge 2^n/(n+1)\) sets all having \(|\widehat{f}(S)| = b \ge 2^{-n/2}/(n+1)\), while \(I(f)\le 2\sqrt{n}\). Setting \(j_n = \lceil\log_2(4(n+1)^3)\rceil = O(\log n)\), every real or complex function \(P\) with \(\|P - f\|_2^2 \le 2^{-j_n}\) satisfies
+\[
+\log_2 \|P\|_A \ge \frac{n}{2} - 1 - 2\log_2(n+1).
+\]
+In particular, no polynomial-in-\(j\) spectral-\(L_1\) chain \(\log_2\|P_j\|_A \le C\,I(f)(j+1)^a\) exists for either family (nor for linear-size monotone DNFs built by OR-ing \(r\)-bit Majority with an \(r2^r\)-bit clause), and majority amplification of a \(1/3\)-pointwise approximant yields \(\log_2(1 + \|\widehat{f}\|_{1,1/3}) \gg I(f)\).
+\end{theorem}
+
+\begin{proof}
+If \(|\widehat{f}(S)| = b\) on a family \(\mathcal{A}\) of \(N\) sets and \(\|P - f\|_2^2\le \varepsilon\), Cauchy--Schwarz gives \(\sum_{S\in\mathcal{A}}|\widehat{P}(S) - \widehat{f}(S)|\le \sqrt{N\varepsilon}\), hence \(\|P\|_A \ge (Nb - \sqrt{N\varepsilon})_+\). Under \(N\ge 2^n/(n+1)\), \(b\ge 2^{-n/2}/(n+1)\), and \(\varepsilon = 2^{-j_n}\le Nb^2/4\), this gives \(\|P\|_A\ge Nb/2 \ge 2^{n/2 - 1}/(n+1)^2\).
+
+For Majority (\(n=4m+1, k=2m+1\)), extracting \([z^{2m}](1-z)^{2m}(1+z)^{2m}\) gives \(\widehat{f}(S) = (-1)^m 2^{-4m}\binom{2m}{m}\ge 2^{-n/2}/(n+1)\), and monotonicity gives \(I(f)\le\sqrt{n}\). For the quadratic PTF on \(n = 16t^2\) bits, \(f=+1\iff |\sum x_i|\ge 4t\) (union of two opposite Hamming balls of radius \(R = n/2 - 2t\), so \(I(f)\le 2\sqrt{n}\)), and Pascal telescoping on \((1-z^2)^{n/2}\) gives \(|\widehat{f}(S)| = 4\cdot 2^{-n}\binom{n/2-1}{R/2} \ge 2^{-n}\binom{2s}{s}\) with \(s = 4t^2\). Finally, if \(\|P - f\|_\infty\le 1/3\) with \(B = \|P\|_A\), setting \(U = \frac{1}{2} + \frac{3}{8}P\) and taking odd-\(\ell\) majority amplification \(Q = 2\sum_{h>\ell/2}\binom{\ell}{h}U^h(1-U)^{\ell-h}-1\) satisfies \(\|Q - f\|_2^2\le 4(3/4)^\ell\) and \(\|Q\|_A\le 3(1+B)^\ell\); choosing \(\ell = O(\log n)\) so \(4(3/4)^\ell\le 2^{-j_n}\) forces \(\log_2(1+B) = \Omega(n/\log n) \gg I(f)\).
+\end{proof}
+
+\begin{theorem}[Level-product mixture obstruction on Tribes and monotone FMEI]\label{thm:tribes}
+The following lower bound on reference mixtures and unconditional monotone min-entropy bound hold:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item On width-\(w\) Tribes with \(b = 2^w\) disjoint blocks (\(n = bw\)), let \(Q_k\) be any \(f\)-dependent, level-dependent mixture of at most \(M\) level-product laws \(Q_{u,k}(S)\propto \prod_{i\in S} u_i\). Then
+\[
+\E_{S\sim \widehat{f}^2}\log_2\frac{1}{Q_{|S|}(S)} \ge \frac{(w - \log_2 M)_+}{6}\, I(f).
+\]
+\item Every monotone Boolean function \(f:\{-1,1\}^n\to\{-1,1\}\) satisfies \(H_\infty(f)\le 42 I(f)\).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), put \(p = 1/b\) and \(q = 1 - p\). Then \(I(f) = 2wq^{b-1}\), and the event \(E\) that \(S\) meets a single block \(B_d\) with \(|S|\ge w/2\) has probability at least \(2q^{2b-2}\) and uniform block index \(d\). For a single product component with block probabilities \(r_d = Q_{u,k}(S\subseteq B_d)\), Newton's real-rootedness log-concavity of \(h! e_h(u|_{B_d})\) implies \(h! e_h(u|_{B_d})\ge (k! e_k(u|_{B_d}))^{h/k}\), whence \(e_k(u) \ge (\sum_d e_k(u|_{B_d})^{1/k})^k\), i.e., \(\sum_d r_d^{1/k}\le 1\). For a mixture of \(M\) components, subadditivity of \(x\mapsto x^{1/k}\) and concavity give \(\sum_d r_d^{1/k}\le M^{1-1/k}\), so by AM--GM, \(\frac{1}{b}\sum_d\log_2(1/r_d)\ge k\log_2 b - (k-1)\log_2 M\). On \(E\), \(k\ge w/2\) gives conditional cost \(\ge \frac{w}{2}\log_2(b/M)_+\); multiplying by \(2q^{2b-2}/I(f) = q^{b-1}/w \ge 1/(3w)\) (using \(q^{-(b-1)}\le e < 3\)) proves~(1).
+
+For~(2), let \(v = 1 - \widehat{f}(\varnothing)^2 \le I\). If \(v\le 1/2\), \(H_\infty(f)\le -\log_2(1-v)\le 2v\le 2I\). If \(v > 1/2\), let \(\alpha = \max_i I_i\). Applying the Bonami \((4/3\to 2)\) inequality \(\|T_{1/\sqrt{3}} g_i\|_2\le \|g_i\|_{4/3} = I_i^{3/4}\) and summing over \(i\) gives \(\sum_{k\ge 1} k 3^{1-k} W_k \le I\sqrt{\alpha}\). With \(K = \lfloor 2I/v\rfloor\), Markov gives \(\sum_{k>K} W_k < v/2\), so \(3^{1-K} v/2 \le I\sqrt{\alpha}\). By monotonicity, \(\widehat{f}(\{i\}) = I_i\), so \(\max_i \widehat{f}(\{i\})^2 = \alpha^2\); taking \(-\log_2\) yields \(H_\infty(f) \le 4(K-1)\log_2 3 + 4\log_2(2I/v) \le 16(\log_2 3 + 1)I < 42 I\).
+\end{proof}
+
+\section{Computational verification and author contributions}
+
+All finite constructions, exact spectra, rational log enclosures, and algebraic identities in this note are independently checked by the accompanying pure-Python standard-library verification suite (\texttt{verify\_all.py}, invoking the cover, obstruction, and degree-\(2\) PTF scripts in \texttt{verification/}; zero \texttt{assert} statements; byte-identical output under \texttt{python3 -I -B} and \texttt{python3 -O -I -B}).
+
+\paragraph{Author contributions and use of AI.}
+Peiwei Wu and Qian Peng conceived the research program, posed the problem, directed the proof strategy, and take responsibility for the content of the paper. AI assistants (Codex and Antigravity) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{9}
+
+\bibitem{fk96}
+E.~Friedgut and G.~Kalai,
+\emph{Every monotone graph property has a sharp threshold},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{124} (1996), 2993--3002.
+
+\bibitem{kklms20}
+E.~Kelman, G.~Kindler, N.~Lifshitz, D.~Minzer, and M.~Safra,
+\emph{Towards a proof of the Fourier-Entropy conjecture?},
+Geom.\ Funct.\ Anal.\ \textbf{30} (2020), 1097--1138.
+
+\bibitem{ps26}
+M.~Paraashar and N.~Saurabh,
+\emph{Fourier entropy bounds via approximations},
+arXiv:2611.06451, November 2026.
+
+\bibitem{shm26}
+Y.~Shmalo,
+\emph{Fourier entropy of threshold functions and their compositions},
+arXiv:2610.16069, October 2026.
+
+\end{thebibliography}
+
+\end{document}

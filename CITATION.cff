@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this research note or verification code, please cite it as below."
+type: article
+title: "Order-Functional Divergence, Approximant-Chain Obstructions, and Degree-Two PTF Reductions for the Fourier Entropy-Influence Conjecture"
+version: "1.0.0"
+date-released: "2026-12-11"
+authors:
+  - family-names: "Wu"
+    given-names: "Peiwei"
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+  - family-names: "Peng"
+    given-names: "Qian"
+    email: "qianpeng@student.unimelb.edu.au"
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+repository-code: "https://github.com/zxcipo753/fourier-entropy-influence-ptf-and-order-barriers"
+license: "CC-BY-4.0"
+keywords:
+  - "Fourier entropy-influence conjecture"
+  - "Fourier min-entropy"
+  - "polynomial threshold functions"
+  - "Boolean functions"
+  - "structural barriers"
